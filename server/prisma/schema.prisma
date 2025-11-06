@@ -1,0 +1,68 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum EventStatus {
+  BUSY
+  SWAPPABLE
+  SWAP_PENDING
+}
+
+enum SwapStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events                Event[]
+  swapRequestsSent      SwapRequest[] @relation("requestsSent")
+  swapRequestsReceived  SwapRequest[] @relation("requestsReceived")
+}
+
+model Event {
+  id        String      @id @default(cuid())
+  title     String
+  startTime DateTime
+  endTime   DateTime
+  status    EventStatus @default(BUSY)
+  ownerId   String
+  owner     User        @relation(fields: [ownerId], references: [id])
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  mySwapRequests    SwapRequest[] @relation("mySlotRelation")
+  theirSwapRequests SwapRequest[] @relation("theirSlotRelation")
+}
+
+model SwapRequest {
+  id           String     @id @default(cuid())
+  requesterId  String
+  responderId  String
+  mySlotId     String
+  theirSlotId  String
+  status       SwapStatus @default(PENDING)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  requester User  @relation("requestsSent", fields: [requesterId], references: [id])
+  responder User  @relation("requestsReceived", fields: [responderId], references: [id])
+
+  mySlot    Event @relation("mySlotRelation", fields: [mySlotId], references: [id])
+  theirSlot Event @relation("theirSlotRelation", fields: [theirSlotId], references: [id])
+}
